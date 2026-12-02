@@ -1,7 +1,7 @@
 /* Aurelia demo marketplace: single-page app, state kept in localStorage. */
-const KEY = 'aurelia_demo_v3';
+const KEY = 'aurelia_demo_v4';
 let S = load();
-function load(){ try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.version === 3) return d; } catch(e){} const d = seedData(); localStorage.setItem(KEY, JSON.stringify(d)); return d; }
+function load(){ try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.version === 4) return d; } catch(e){} const d = seedData(); localStorage.setItem(KEY, JSON.stringify(d)); return d; }
 function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -14,6 +14,7 @@ const prod = id => S.products.find(p => p.id === id);
 const myStore = () => { const u = user(); return u ? S.stores.find(s => s.ownerId === u.id) : null; };
 const liveStores = () => S.stores.filter(s => s.status === 'active');
 const liveProducts = () => S.products.filter(p => p.status === 'active' && store(p.storeId)?.status === 'active');
+const WIDE = ['aureus2','silver1'];
 const COMMISSION = 0.08;
 const STAGES = ['paid', 'processing', 'shipped', 'delivered'];
 const STAGE_LABEL = {paid:'Paid', processing:'Processing', shipped:'Shipped', delivered:'Delivered', cancelled:'Cancelled'};
@@ -62,16 +63,16 @@ function shell(inner, active){
   const dash = u ? (u.role === 'admin' ? '#/admin' : u.role === 'merchant' ? '#/merchant' : '#/account') : '#/login';
   return `<div class="announce">Complimentary shipping on orders over <b>$500</b> &nbsp;·&nbsp; Demo store, test payments only</div>
   <header class="top"><div class="wrap row">
-    <nav><a href="#/collection/all" class="${active==='collection'?'on':''}">Shop</a><a href="#/stores" class="${active==='stores'||active==='store'?'on':''}">Boutiques</a><a href="#/sell" class="${active==='sell'?'on':''}">Sell on Aurelia</a></nav>
+    <nav><a href="#/collection/all" class="${active==='collection'?'on':''}">Shop</a><a href="#/stores" class="${active==='stores'||active==='store'?'on':''}">Dealers</a><a href="#/sell" class="${active==='sell'?'on':''}">Sell on Aurelia</a></nav>
     <a class="logo" href="#/">AURELIA</a>
     <div class="right">${u ? `<a href="${dash}">${esc(u.name.split(' ')[0])}</a><button data-act="logout" class="hide-s">Sign out</button>` : `<a href="#/login">Sign in</a>`}
       <button class="cartbtn" data-act="cart">Bag<span class="n">${cartCount()}</span></button></div>
   </div></header>
   <main class="fade">${inner}</main>
   <footer class="site"><div class="wrap"><div class="cols">
-    <div><a class="logo" href="#/">AURELIA</a><p style="max-width:340px">A marketplace of independent boutiques. Open your own store, list your collection and sell to the world.</p></div>
-    <div><h5>Shop</h5><a href="#/collection/Watches">Watches</a><a href="#/collection/Jewellery">Jewellery</a><a href="#/collection/Fashion">Fashion</a><a href="#/collection/Home">Home</a></div>
-    <div><h5>Platform</h5><a href="#/stores">All boutiques</a><a href="#/sell">Sell on Aurelia</a><a href="#/login">Sign in</a></div>
+    <div><a class="logo" href="#/">AURELIA</a><p style="max-width:340px">A marketplace for collectors and dealers. Every piece carries a certificate of authenticity, a documented provenance and an honest condition grade.</p></div>
+    <div><h5>Shop</h5>${CATEGORIES.map(c => `<a href="#/collection/${encodeURIComponent(c)}">${c}</a>`).join('')}</div>
+    <div><h5>Platform</h5><a href="#/stores">All dealers</a><a href="#/sell">Sell on Aurelia</a><a href="#/login">Sign in</a></div>
     <div><h5>Demo</h5><a href="#/login">Demo accounts</a><a href="#" data-act="reset">Reset demo data</a></div>
   </div><div class="base"><span>© 2026 Aurelia Marketplace. Demonstration build.</span><span>Payments are simulated. No real charges.</span></div></div></footer>
   <div class="scrim" id="scrim" data-act="closecart"></div><aside class="drawer" id="drawer"></aside>`;
@@ -80,10 +81,10 @@ function shell(inner, active){
 /* ---------- product card ---------- */
 function pcard(p, showStore = true){
   const s = store(p.storeId);
-  return `<a class="pcard" href="#/product/${p.id}"><div class="im"><img loading="lazy" src="${IMG(p.img)}" alt="${esc(p.title)}">
-    ${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : (p.compare ? '<span class="tag">Offer</span>' : '')}
-    <span class="quick" data-add="${p.id}">Add to bag</span></div>
-    <div class="meta"><div>${showStore ? `<div class="st">${esc(s.name)}</div>` : ''}<h4>${esc(p.title)}</h4></div>
+  return `<a class="pcard" href="#/product/${p.id}"><div class="im"><img loading="lazy" class="${WIDE.includes(p.img) ? 'wide' : ''}" src="${IMG(p.img)}" alt="${esc(p.title)}">
+    ${p.unique && p.stock < 1 ? '<span class="tag sold-tag">Sold</span>' : p.tag ? `<span class="tag">${esc(p.tag)}</span>` : (p.unique ? '<span class="tag">One of a kind</span>' : '')}
+    ${p.stock > 0 ? `<span class="quick" data-add="${p.id}">Add to bag</span>` : ''}</div>
+    <div class="meta"><div>${showStore ? `<div class="st">${esc(s.name)}</div>` : ''}<h4>${esc(p.title)}</h4>${p.era ? `<div class="era">${esc(p.era)}${p.condition ? ' · ' + esc(p.condition) : ''}</div>` : ''}</div>
     <div class="price">${p.compare ? `<s>${money(p.compare)}</s>` : ''}${money(p.price)}</div></div></a>`;
 }
 
@@ -92,34 +93,34 @@ function pgHome(){
   const stores = liveStores();
   const prods = liveProducts();
   const total = S.orders.filter(o => o.status !== 'cancelled').length;
-  return `<section class="hero" style="background-image:url(${IMG('hero-living')})"><div class="wrap">
-    <div class="eyebrow">The Winter Collection</div><h1>Where exceptional stores begin.</h1>
-    <p>Discover independent boutiques of watches, jewellery, fashion and home, or open a storefront of your own in minutes.</p>
+  return `<section class="hero" style="background-image:url(${IMG('hero-pharaoh')})"><div class="wrap">
+    <div class="eyebrow">Collectibles, authenticated</div><h1>Rare things, properly documented.</h1>
+    <p>Coins, vintage watches, antiques, sporting and film memorabilia from trusted dealers. Or open a dealer storefront of your own in minutes.</p>
     <div class="ctas"><a class="btn light" href="#/collection/all">Shop the collection</a><a class="btn outline-light" href="#/sell">Open your store</a></div>
-    <div class="stats"><div><b>${stores.length}</b><span>Boutiques</span></div><div><b>${prods.length}</b><span>Pieces</span></div><div><b>${total}</b><span>Orders shipped</span></div></div>
+    <div class="stats"><div><b>${stores.length}</b><span>Dealers</span></div><div><b>${prods.length}</b><span>Pieces</span></div><div><b>${total}</b><span>Orders shipped</span></div></div>
   </div></section>
   <section class="section"><div class="wrap">
-    <div class="sec-head"><div><div class="eyebrow">Independent boutiques</div><h2>Shop by house</h2></div><a class="link" href="#/stores">View all boutiques</a></div>
+    <div class="sec-head"><div><div class="eyebrow">Trusted dealers</div><h2>Shop by dealer</h2></div><a class="link" href="#/stores">View all dealers</a></div>
     <div class="store-grid">${stores.slice(0, 5).map(s => `<a class="store-tile" href="#/store/${s.slug}"><img loading="lazy" src="${IMG(s.cover)}" alt=""><div class="cap"><small>${esc(s.category)}</small><h3>${esc(s.name)}</h3><span>${S.products.filter(p => p.storeId === s.id && p.status === 'active').length} pieces</span></div></a>`).join('')}</div>
   </div></section>
   <section class="section tight" style="padding-top:0"><div class="wrap">
     <div class="sec-head"><div><div class="eyebrow">New and noted</div><h2>Selected pieces</h2></div>
-      <div class="chips" id="homeChips">${['All','Watches','Jewellery','Fashion','Home','Accessories'].map((c, i) => `<button class="chip ${i===0?'on':''}" data-homecat="${c}">${c}</button>`).join('')}</div></div>
+      <div class="chips" id="homeChips">${['All',...CATEGORIES].map((c, i) => `<button class="chip ${i===0?'on':''}" data-homecat="${c}">${c}</button>`).join('')}</div></div>
     <div class="pgrid" id="homeGrid">${prods.filter(p => p.tag).slice(0, 8).map(p => pcard(p)).join('')}</div>
   </div></section>
-  <section class="band dark"><div class="l"><div class="eyebrow">For merchants</div><h2>Your boutique, open for business.</h2>
+  <section class="band dark"><div class="l"><div class="eyebrow">For merchants</div><h2>Your gallery, open for business.</h2>
     <div class="steps"><div><b>01</b>Create your store and choose your name</div><div><b>02</b>List products with images, price and stock</div><div><b>03</b>Receive orders and manage fulfilment from your dashboard</div></div>
-    <div><a class="btn light" href="#/sell">Start selling</a></div></div><div class="r" style="background-image:url(${IMG('hero-suit')})"></div></section>
+    <div><a class="btn light" href="#/sell">Start selling</a></div></div><div class="r" style="background-image:url(${IMG('hero-watch')})"></div></section>
   <section class="section"><div class="wrap"><div class="values">
-    <div><div class="eyebrow">Curated</div><h3>Every boutique is reviewed</h3><p>New stores are approved by our team before they appear on the marketplace.</p></div>
-    <div><div class="eyebrow">Secure</div><h3>One checkout, many stores</h3><p>Customers buy from several boutiques in a single bag with one payment.</p></div>
+    <div><div class="eyebrow">Curated</div><h3>Every piece is documented</h3><p>Certificate of authenticity, provenance and condition grade appear on every listing.</p></div>
+    <div><div class="eyebrow">Secure</div><h3>One of a kind, truly</h3><p>Unique pieces are held at a single copy. Once purchased, they are marked sold for everyone.</p></div>
     <div><div class="eyebrow">Transparent</div><h3>Simple commission</h3><p>Merchants keep 92% of every sale. Payouts and orders are visible in real time.</p></div>
   </div></div></section>`;
 }
 function pgStores(){
   const st = liveStores();
-  return `<div class="wrap"><div class="crumbs"><a href="#/">Home</a> / Boutiques</div>
-  <div class="sec-head"><div><div class="eyebrow">The marketplace</div><h2>All boutiques</h2></div></div>
+  return `<div class="wrap"><div class="crumbs"><a href="#/">Home</a> / Dealers</div>
+  <div class="sec-head"><div><div class="eyebrow">The marketplace</div><h2>All dealers</h2></div></div>
   <div class="store-grid" style="margin-bottom:100px">${st.map(s => `<a class="store-tile" style="grid-column:span 4;aspect-ratio:4/5;min-height:0;grid-row:auto" href="#/store/${s.slug}"><img loading="lazy" src="${IMG(s.cover)}" alt=""><div class="cap"><small>${esc(s.category)}</small><h3>${esc(s.name)}</h3><span>${esc(s.tagline)}</span></div></a>`).join('')}</div></div>`;
 }
 function pgCollection(cat){
@@ -133,11 +134,11 @@ function pgCollection(cat){
 }
 function pgStore(slug){
   const s = S.stores.find(x => x.slug === slug); const u = user();
-  if (!s || (s.status !== 'active' && !(u && (u.role === 'admin' || u.id === s.ownerId)))) return `<div class="empty wrap"><h3>Boutique unavailable</h3><a class="btn" href="#/stores">Browse boutiques</a></div>`;
+  if (!s || (s.status !== 'active' && !(u && (u.role === 'admin' || u.id === s.ownerId)))) return `<div class="empty wrap"><h3>Dealer unavailable</h3><a class="btn" href="#/stores">Browse dealers</a></div>`;
   const list = S.products.filter(p => p.storeId === s.id && p.status === 'active');
   return `${s.status !== 'active' ? `<div class="banner">This store is <b>${s.status}</b> and only visible to you and the platform team.</div>` : ''}
   <section class="s-hero" style="background-image:url(${IMG(s.cover)})"><div class="wrap"><div><div class="eyebrow" style="color:var(--brass2)">${esc(s.category)}</div><h1>${esc(s.name)}</h1><p>${esc(s.tagline)}</p></div><div class="eyebrow" style="color:#ddd">${list.length} pieces</div></div></section>
-  <div class="wrap"><div class="crumbs"><a href="#/">Home</a> / <a href="#/stores">Boutiques</a> / ${esc(s.name)}</div>
+  <div class="wrap"><div class="crumbs"><a href="#/">Home</a> / <a href="#/stores">Dealers</a> / ${esc(s.name)}</div>
   <div class="toolbar"><span class="eyebrow" style="color:var(--mute)">Collection</span><select class="sel" id="sortSel" data-slug="${s.slug}"><option value="">Featured</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option></select></div>
   <div class="pgrid" id="storeGrid" style="margin-bottom:100px">${list.length ? list.map(p => pcard(p, false)).join('') : '<div class="empty" style="grid-column:1/-1"><h3>No products yet</h3></div>'}</div></div>`;
 }
@@ -146,20 +147,25 @@ function pgProduct(id){
   const s = store(p.storeId);
   const more = S.products.filter(x => x.storeId === s.id && x.id !== p.id && x.status === 'active').slice(0, 4);
   return `<div class="wrap"><div class="crumbs"><a href="#/">Home</a> / <a href="#/store/${s.slug}">${esc(s.name)}</a> / ${esc(p.title)}</div>
-  <div class="pd"><div class="gal"><img src="${IMG(p.img)}" alt="${esc(p.title)}"></div>
+  <div class="pd"><div class="gal"><img class="${WIDE.includes(p.img) ? 'wide' : ''}" src="${IMG(p.img)}" alt="${esc(p.title)}"></div>
   <div class="info"><div class="eyebrow">${esc(p.cat)}</div><h1>${esc(p.title)}</h1>
   <div class="pr price">${p.compare ? `<s>${money(p.compare)}</s>` : ''}${money(p.price)}</div>
+  ${p.unique ? `<div class="oak">${p.stock > 0 ? 'One of a kind · single piece' : 'One of a kind · this piece has found its owner'}</div>` : ''}
   <p class="desc">${esc(p.desc)}</p>
+  <div class="coll"><div class="cg"><span>Period</span><b>${esc(p.era || 'n/a')}</b></div><div class="cg"><span>Condition</span><b>${esc(p.condition || 'n/a')}</b><i class="gbar"><u style="width:${Math.max(10, (GRADES.indexOf(p.condition) + 1) / GRADES.length * 100)}%"></u></i></div></div>
+  ${p.cert ? `<div class="cert"><div class="seal">✦</div><div><div class="eyebrow">Certificate of authenticity</div><b>No. ${esc(p.cert.id)}</b><span>Issued by ${esc(p.cert.issuer)}, ${fdate(p.cert.date)}</span></div></div>` : ''}
+  ${p.provenance ? `<div class="prov"><div class="eyebrow">Provenance</div><p>${esc(p.provenance)}</p></div>` : ''}
   <a class="sold" href="#/store/${s.slug}"><div class="mono">${esc(s.name[0])}</div><div><div class="eyebrow" style="color:var(--mute)">Sold by</div><b>${esc(s.name)}</b></div></a>
-  ${p.stock > 0 ? `<div class="buy"><div class="qty"><button data-q="-1">−</button><span id="pq">1</span><button data-q="1">+</button></div><button class="btn" data-addq="${p.id}">Add to bag</button></div>` : `<div class="buy"><button class="btn" disabled style="opacity:.4">Sold out</button></div>`}
-  <div class="facts"><div><span>Availability</span><b>${p.stock > 10 ? 'In stock' : p.stock > 0 ? 'Only ' + p.stock + ' left' : 'Sold out'}</b></div><div><span>Shipping</span><b>Free over $500</b></div><div><span>Returns</span><b>30 days</b></div></div></div></div>
-  ${more.length ? `<div style="padding-bottom:100px"><div class="sec-head"><div><div class="eyebrow">${esc(s.name)}</div><h2 style="font-size:40px">More from this boutique</h2></div></div><div class="pgrid">${more.map(x => pcard(x, false)).join('')}</div></div>` : ''}</div>`;
+  ${p.stock > 0 ? `<div class="buy">${p.unique ? '' : '<div class="qty"><button data-q="-1">−</button><span id="pq">1</span><button data-q="1">+</button></div>'}<button class="btn" data-addq="${p.id}">Add to bag</button></div>` : `<div class="buy"><button class="btn" disabled style="opacity:.4">${p.unique ? 'Sold' : 'Sold out'}</button></div>`}
+  <div class="facts"><div><span>Availability</span><b>${p.unique ? (p.stock > 0 ? 'Available, 1 of 1' : 'Sold') : p.stock > 10 ? 'In stock' : p.stock > 0 ? 'Only ' + p.stock + ' left' : 'Sold out'}</b></div><div><span>Shipping</span><b>Insured, free over $500</b></div><div><span>Returns</span><b>14 days, authenticity guaranteed</b></div></div></div></div>
+  ${more.length ? `<div style="padding-bottom:100px"><div class="sec-head"><div><div class="eyebrow">${esc(s.name)}</div><h2 style="font-size:40px">More from this dealer</h2></div></div><div class="pgrid">${more.map(x => pcard(x, false)).join('')}</div></div>` : ''}</div>`;
 }
 
 /* cart */
 function addToCart(id, q = 1){
   const p = prod(id); const it = S.cart.find(i => i.pid === id);
-  if (it) it.qty = Math.min(it.qty + q, 10); else S.cart.push({pid: id, qty: q});
+  if (it && p.unique) { toast('This one-of-a-kind piece is already in your bag'); return openCart(); }
+  if (it) it.qty = Math.min(it.qty + q, p.unique ? 1 : Math.min(10, p.stock)); else S.cart.push({pid: id, qty: p.unique ? 1 : Math.min(q, p.stock)});
   save(); renderCart(); openCart(); updateBagCount(); toast(`${p.title} added to your bag`);
 }
 function updateBagCount(){ const n = $('.cartbtn .n'); if (n) n.textContent = cartCount(); }
@@ -169,7 +175,7 @@ function renderCart(){
   const d = $('#drawer'); if (!d) return;
   const L = cartLines(), t = cartTotals();
   d.innerHTML = `<div class="dh"><h3>Your bag</h3><button data-act="closecart" class="eyebrow" style="color:var(--ink)">Close</button></div>
-  <div class="db">${L.length ? L.map(i => `<div class="li"><img src="${IMG(i.p.img)}" alt=""><div><small>${esc(store(i.p.storeId).name)}</small><h4>${esc(i.p.title)}</h4><div class="mini"><button data-cq="${i.pid}:-1">−</button><span>${i.qty}</span><button data-cq="${i.pid}:1">+</button></div><button class="rm" data-rm="${i.pid}">Remove</button></div><div class="price">${money(i.p.price * i.qty)}</div></div>`).join('') : `<div class="empty"><h3>Your bag is empty</h3><p>Discover something worth keeping.</p></div>`}</div>
+  <div class="db">${L.length ? L.map(i => `<div class="li"><img src="${IMG(i.p.img)}" alt=""><div><small>${esc(store(i.p.storeId).name)}</small><h4>${esc(i.p.title)}</h4><div class="mini"><button data-cq="${i.pid}:-1">−</button><span>${i.qty}</span>${i.p.unique ? '' : `<button data-cq="${i.pid}:1">+</button>`}</div>${i.p.unique ? '<small>One of a kind</small>' : ''}<button class="rm" data-rm="${i.pid}">Remove</button></div><div class="price">${money(i.p.price * i.qty)}</div></div>`).join('') : `<div class="empty"><h3>Your bag is empty</h3><p>Discover something worth keeping.</p></div>`}</div>
   ${L.length ? `<div class="df"><div class="tot"><span>Subtotal</span><span>${money(t.sub)}</span></div><div class="tot"><span>Shipping</span><span>${t.ship ? money(t.ship) : 'Free'}</span></div><div class="tot big"><span>Total</span><span>${money(t.total)}</span></div><a class="btn block" href="#/checkout">Checkout</a></div>` : ''}`;
 }
 function openCart(){ renderCart(); $('#drawer')?.classList.add('on'); $('#scrim')?.classList.add('on'); }
@@ -204,9 +210,9 @@ function pgOrder(no){
 }
 
 /* auth */
-const DEMOS = [['admin@aurelia.demo','Platform admin','Admin Aurelia','admin'],['horloge@aurelia.demo','Merchant: Horloge Maison','Karim Fouad','merchant'],['atelier@aurelia.demo','Merchant: Atelier Noir','Adam Naguib','merchant'],['customer@aurelia.demo','Customer','Layla Mansour','customer']];
+const DEMOS = [['admin@aurelia.demo','Platform admin','Admin Aurelia','admin'],['numis@aurelia.demo','Merchant: Numismatica Aurum','Karim Fouad','merchant'],['antiqua@aurelia.demo','Merchant: Galerie Antiqua','Adam Naguib','merchant'],['customer@aurelia.demo','Customer','Layla Mansour','customer']];
 function pgLogin(){
-  return `<div class="auth"><div class="art" style="background-image:url(${IMG('fash-yellow')})"><div><div class="eyebrow" style="color:var(--brass2)">Welcome back</div><h2>One platform. Every boutique.</h2><p style="color:#ddd6c8">Sign in to shop, manage your store or oversee the marketplace.</p></div></div>
+  return `<div class="auth"><div class="art" style="background-image:url(${IMG('hero-head')})"><div><div class="eyebrow" style="color:var(--brass2)">Welcome back</div><h2>One platform. Every boutique.</h2><p style="color:#ddd6c8">Sign in to shop, manage your store or oversee the marketplace.</p></div></div>
   <div class="form"><div class="eyebrow">Sign in</div><h1>Welcome to Aurelia</h1>
   <form id="loginForm"><div class="field"><label>Email</label><input class="inp" name="email" type="email" required placeholder="you@example.com"></div><div class="field"><label>Password</label><input class="inp" name="password" type="password" required></div><div id="loginErr" style="color:var(--bad);font-size:13px;margin-bottom:12px"></div><button class="btn block">Sign in</button></form>
   <p style="margin-top:18px;font-size:14px;color:var(--mute)">New here? <a class="link" href="#/register/customer">Create an account</a> &nbsp; <a class="link" href="#/register/merchant">Open a store</a></p>
@@ -214,7 +220,7 @@ function pgLogin(){
 }
 function pgRegister(role){
   role = role === 'merchant' ? 'merchant' : 'customer';
-  return `<div class="auth"><div class="art" style="background-image:url(${IMG('home-living')})"><div><div class="eyebrow" style="color:var(--brass2)">Join Aurelia</div><h2>Shop independent. Sell independent.</h2></div></div>
+  return `<div class="auth"><div class="art" style="background-image:url(${IMG('hero-head')})"><div><div class="eyebrow" style="color:var(--brass2)">Join Aurelia</div><h2>Shop independent. Sell independent.</h2></div></div>
   <div class="form"><div class="eyebrow">Create account</div><h1>Join the marketplace</h1><form id="regForm">
   <div class="roles"><label><input type="radio" name="role" value="customer" ${role==='customer'?'checked':''}><div><b>Customer</b><span>Shop and track orders</span></div></label><label><input type="radio" name="role" value="merchant" ${role==='merchant'?'checked':''}><div><b>Merchant</b><span>Open and run a store</span></div></label></div>
   <div class="field"><label>Full name</label><input class="inp" name="name" required></div><div class="field"><label>Email</label><input class="inp" name="email" type="email" required></div><div class="field"><label>Password</label><input class="inp" name="password" type="password" minlength="6" required></div>
@@ -222,7 +228,7 @@ function pgRegister(role){
   <p style="margin-top:18px;font-size:14px;color:var(--mute)">Already registered? <a class="link" href="#/login">Sign in</a></p></div></div>`;
 }
 function pgSell(){
-  return `<section class="hero" style="background-image:url(${IMG('hero-suit')});height:min(78vh,680px)"><div class="wrap"><div class="eyebrow">Sell on Aurelia</div><h1>Open your boutique today.</h1><p>Create a storefront, upload your collection and start taking orders. We handle the marketplace, you keep 92% of every sale.</p><div class="ctas"><a class="btn light" href="#/register/merchant">Open a store</a><a class="btn outline-light" href="#/login">Try the merchant demo</a></div></div></section>
+  return `<section class="hero" style="background-image:url(${IMG('hero-watch')});height:min(78vh,680px)"><div class="wrap"><div class="eyebrow">Sell on Aurelia</div><h1>Open your gallery today.</h1><p>Create a storefront, list your certified pieces and start taking orders. We handle the marketplace, you keep 92% of every sale.</p><div class="ctas"><a class="btn light" href="#/register/merchant">Open a store</a><a class="btn outline-light" href="#/login">Try the merchant demo</a></div></div></section>
   <section class="section"><div class="wrap"><div class="values"><div><div class="eyebrow">01</div><h3>Create your store</h3><p>Choose a name, a category and a cover image. Your storefront gets its own address on the marketplace.</p></div><div><div class="eyebrow">02</div><h3>List your products</h3><p>Add images, prices, compare-at prices and stock. Edit or hide pieces whenever you like.</p></div><div><div class="eyebrow">03</div><h3>Run your orders</h3><p>See sales, revenue and every order in one dashboard. Move orders from paid to delivered.</p></div></div></div></section>`;
 }
 function pgAccount(){
@@ -291,12 +297,15 @@ function merchantApp(sec, arg){
       `<a class="btn" href="#/merchant/products/new">Add product</a>`);
   }
   if (sec === 'products' && arg) {
-    const p = arg === 'new' ? {title:'',price:'',compare:'',cat:s.category,img:s.cover.startsWith('hero') ? 'acc-bag' : s.cover,desc:'',stock:10,status:'active'} : prod(arg);
+    const p = arg === 'new' ? {title:'',price:'',compare:'',cat:s.category,img:s.cover.startsWith('hero') ? 'head' : s.cover,desc:'',stock:1,status:'active',unique:true,condition:'Very Fine',era:'',provenance:'',cert:null} : prod(arg);
     if (!p || (arg !== 'new' && p.storeId !== s.id)) { go('#/merchant/products'); return; }
     return dashShell('merchant', 'products', arg === 'new' ? 'New product' : 'Edit product', '', `<form id="prodForm" data-id="${arg}" class="formgrid"><div class="panel"><div class="pb">
     <div class="field"><label>Title</label><input class="inp" name="title" required value="${esc(p.title)}"></div>
     <div class="field"><label>Description</label><textarea class="inp" name="desc" required>${esc(p.desc)}</textarea></div>
     <div class="three"><div class="field"><label>Price (USD)</label><input class="inp" type="number" min="1" step="1" name="price" required value="${p.price}"></div><div class="field"><label>Compare-at (optional)</label><input class="inp" type="number" min="0" name="compare" value="${p.compare || ''}"></div><div class="field"><label>Stock</label><input class="inp" type="number" min="0" name="stock" required value="${p.stock}"></div></div>
+    <div class="two"><div class="field"><label>Period / year</label><input class="inp" name="era" placeholder="e.g. Rome, AD 163" value="${esc(p.era || '')}"></div><div class="field"><label>Condition grade</label><select class="inp" name="condition">${GRADES.map(g => `<option ${g === p.condition ? 'selected' : ''}>${g}</option>`).join('')}</select></div></div>
+    <div class="field"><label>Provenance (ownership history)</label><textarea class="inp" name="provenance" placeholder="Where it came from, previous owners, exhibitions">${esc(p.provenance || '')}</textarea></div>
+    <div class="two"><div class="field"><label>Certificate of authenticity, issued by</label><input class="inp" name="certIssuer" placeholder="e.g. Aurelia Numismatic Lab" value="${esc(p.cert ? p.cert.issuer : '')}"></div><label class="chk"><input type="checkbox" name="unique" ${p.unique ? 'checked' : ''}><span><b>One-of-a-kind piece</b><em>Single copy. Shows Sold after purchase.</em></span></label></div>
     <div class="two"><div class="field"><label>Category</label><input class="inp" name="cat" required value="${esc(p.cat)}"></div><div class="field"><label>Status</label><select class="inp" name="status"><option value="active" ${p.status==='active'?'selected':''}>Active</option><option value="draft" ${p.status==='draft'?'selected':''}>Hidden (draft)</option></select></div></div>
     <button class="btn">${arg === 'new' ? 'Publish product' : 'Save changes'}</button> <a class="btn ghost" href="#/merchant/products">Cancel</a></div></div>
     <div class="panel"><div class="pt"><h3>Image</h3></div><div class="pb"><input type="hidden" name="img" value="${p.img}"><img id="imgPrev" src="${IMG(p.img)}" style="width:100%;aspect-ratio:4/5;object-fit:cover" alt=""><div class="imgpick">${GALLERY.map(g => `<button type="button" data-pick="${g}" class="${g === p.img ? 'on' : ''}"><img src="${IMG(g)}" alt=""></button>`).join('')}</div></div></div></form>`);
@@ -305,10 +314,10 @@ function merchantApp(sec, arg){
     return dashShell('merchant', 'orders', 'Orders', `${mine.length} orders containing your products.`, `<div class="panel">${ordersTable(mine, s.id, true)}</div>`);
   }
   if (sec === 'settings') {
-    return dashShell('merchant', 'settings', 'Store settings', 'How your boutique appears on the marketplace.', `<form id="storeForm" class="formgrid"><div class="panel"><div class="pb">
+    return dashShell('merchant', 'settings', 'Store settings', 'How your gallery appears on the marketplace.', `<form id="storeForm" class="formgrid"><div class="panel"><div class="pb">
     <div class="field"><label>Store name</label><input class="inp" name="name" required value="${esc(s.name)}"></div><div class="field"><label>Tagline</label><input class="inp" name="tagline" required value="${esc(s.tagline)}"></div>
     <div class="field"><label>Category</label><input class="inp" name="category" required value="${esc(s.category)}"></div><div class="field"><label>Status</label><div>${badge(s.status)}</div></div>
-    <button class="btn">Save settings</button></div></div><div class="panel"><div class="pt"><h3>Cover image</h3></div><div class="pb"><input type="hidden" name="cover" value="${s.cover}"><img id="imgPrev" src="${IMG(s.cover)}" style="width:100%;aspect-ratio:4/3;object-fit:cover" alt=""><div class="imgpick">${GALLERY.concat(['hero-living','hero-suit']).map(g => `<button type="button" data-pick="${g}" class="${g === s.cover ? 'on' : ''}"><img src="${IMG(g)}" alt=""></button>`).join('')}</div></div></div></form>`);
+    <button class="btn">Save settings</button></div></div><div class="panel"><div class="pt"><h3>Cover image</h3></div><div class="pb"><input type="hidden" name="cover" value="${s.cover}"><img id="imgPrev" src="${IMG(s.cover)}" style="width:100%;aspect-ratio:4/3;object-fit:cover" alt=""><div class="imgpick">${GALLERY.concat(['hero-pharaoh','hero-watch']).map(g => `<button type="button" data-pick="${g}" class="${g === s.cover ? 'on' : ''}"><img src="${IMG(g)}" alt=""></button>`).join('')}</div></div></div></form>`);
   }
   go('#/merchant');
 }
@@ -325,8 +334,8 @@ function orderModal(id){
 }
 function onboard(){
   root.innerHTML = shell(`<div class="onboard"><div class="eyebrow">Step 1 of 1</div><h1>Create your store</h1><p style="color:var(--mute);margin-bottom:28px">Name your boutique and tell shoppers what you sell. You can change everything later.</p>
-  <form id="newStore"><div class="field"><label>Store name</label><input class="inp" name="name" required placeholder="e.g. Maison Aurore"></div><div class="field"><label>Tagline</label><input class="inp" name="tagline" required placeholder="One line about your boutique"></div>
-  <div class="field"><label>Category</label><select class="inp" name="category"><option>Fashion</option><option>Watches</option><option>Jewellery</option><option>Home</option><option>Accessories</option></select></div><button class="btn block">Create store</button></form></div>`); renderCart();
+  <form id="newStore"><div class="field"><label>Store name</label><input class="inp" name="name" required placeholder="e.g. Heritage Numismatics"></div><div class="field"><label>Tagline</label><input class="inp" name="tagline" required placeholder="One line about your boutique"></div>
+  <div class="field"><label>Category</label><select class="inp" name="category">${CATEGORIES.map(c => `<option>${c}</option>`).join('')}</select></div><button class="btn block">Create store</button></form></div>`); renderCart();
 }
 
 /* admin */
@@ -344,7 +353,7 @@ function adminApp(sec){
     <div class="panel"><div class="pt"><h3>Latest orders</h3><a class="link" href="#/admin/orders">View all</a></div>${ordersTable([...S.orders].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6))}</div>`);
   }
   if (sec === 'stores') {
-    return dashShell('admin', 'stores', 'Stores', 'Approve new boutiques and manage existing ones.', `<div class="panel"><table><thead><tr><th>Store</th><th>Owner</th><th class="num">Products</th><th class="num">Sales</th><th>Status</th><th></th></tr></thead><tbody>${S.stores.map(s => { const ow = S.users.find(x => x.id === s.ownerId);
+    return dashShell('admin', 'stores', 'Stores', 'Approve new dealers and manage existing ones.', `<div class="panel"><table><thead><tr><th>Store</th><th>Owner</th><th class="num">Products</th><th class="num">Sales</th><th>Status</th><th></th></tr></thead><tbody>${S.stores.map(s => { const ow = S.users.find(x => x.id === s.ownerId);
       return `<tr><td><div class="pi"><img src="${IMG(s.cover)}" alt=""><div><b>${esc(s.name)}</b><small>${esc(s.category)}</small></div></div></td><td>${esc(ow?.name || '')}<small>${esc(ow?.email || '')}</small></td><td class="num">${S.products.filter(p => p.storeId === s.id).length}</td><td class="num">${money(Math.round(vo.reduce((t, o) => t + sellerTotal(o, s.id), 0)))}</td><td>${badge(s.status)}</td>
       <td><div class="acts"><a class="btn sm ghost" href="#/store/${s.slug}">View</a>${s.status === 'pending' ? `<button class="btn sm" data-sstatus="${s.id}:active">Approve</button>` : s.status === 'active' ? `<button class="btn sm danger" data-sstatus="${s.id}:suspended">Suspend</button>` : `<button class="btn sm" data-sstatus="${s.id}:active">Reinstate</button>`}</div></td></tr>`; }).join('')}</tbody></table></div>`);
   }
@@ -368,9 +377,9 @@ document.addEventListener('click', e => {
   if (d.act === 'closemodal') return closeModal();
   if (d.act === 'logout') { S.session = null; save(); toast('Signed out'); return go('#/'); }
   if (d.act === 'reset') { e.preventDefault(); localStorage.removeItem(KEY); S = load(); toast('Demo data reset'); return go('#/'); }
-  if (d.addq) { const q = +$('#pq').textContent; return addToCart(d.addq, q); }
+  if (d.addq) { const q = $('#pq') ? +$('#pq').textContent : 1; return addToCart(d.addq, q); }
   if (d.q) { const el = $('#pq'); el.textContent = Math.max(1, Math.min(10, +el.textContent + +d.q)); return; }
-  if (d.cq) { const [id, dq] = d.cq.split(':'); const it = S.cart.find(i => i.pid === id); it.qty += +dq; if (it.qty < 1) S.cart = S.cart.filter(i => i !== it); save(); renderCart(); return updateBagCount(); }
+  if (d.cq) { const [id, dq] = d.cq.split(':'); const it = S.cart.find(i => i.pid === id); it.qty = Math.min(it.qty + +dq, prod(id).unique ? 1 : prod(id).stock); if (it.qty < 1) S.cart = S.cart.filter(i => i !== it); save(); renderCart(); return updateBagCount(); }
   if (d.rm) { S.cart = S.cart.filter(i => i.pid !== d.rm); save(); renderCart(); return updateBagCount(); }
   if (d.demo) { const u = S.users.find(x => x.email === d.demo); return signIn(u); }
   if (d.homecat) { $('#homeChips').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === t)); const ps = liveProducts().filter(p => d.homecat === 'All' ? p.tag : p.cat === d.homecat); $('#homeGrid').innerHTML = ps.slice(0, 8).map(p => pcard(p)).join(''); return; }
@@ -401,10 +410,12 @@ document.addEventListener('submit', e => {
   }
   if (f.id === 'newStore') {
     const u = user(); let slug = f.name.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'store'; if (S.stores.find(s => s.slug === slug)) slug += '-' + Math.floor(Math.random() * 99);
-    S.stores.push({id: uid('s'), slug, name: f.name.value.trim(), tagline: f.tagline.value.trim(), category: f.category.value, ownerId: u.id, status: 'pending', cover: 'home-art', created: new Date().toISOString().slice(0, 10)}); save(); toast('Store created. Add your first product.'); go('#/merchant/products/new'); route();
+    S.stores.push({id: uid('s'), slug, name: f.name.value.trim(), tagline: f.tagline.value.trim(), category: f.category.value, ownerId: u.id, status: 'pending', cover: 'painting', created: new Date().toISOString().slice(0, 10)}); save(); toast('Store created. Add your first product.'); go('#/merchant/products/new'); route();
   }
   if (f.id === 'prodForm') {
-    const s = myStore(); const id = f.dataset.id; const data = {title: f.title.value.trim(), desc: f.desc.value.trim(), price: +f.price.value, compare: +f.compare.value || null, stock: +f.stock.value, cat: f.cat.value.trim(), status: f.status.value, img: f.img.value};
+    const s = myStore(); const id = f.dataset.id; const data = {title: f.title.value.trim(), desc: f.desc.value.trim(), price: +f.price.value, compare: +f.compare.value || null, stock: +f.stock.value, cat: f.cat.value.trim(), status: f.status.value, img: f.img.value, era: f.era.value.trim(), condition: f.condition.value, provenance: f.provenance.value.trim(), unique: f.unique.checked};
+    if (data.unique) data.stock = Math.min(data.stock, 1) || 0;
+    const issuer = f.certIssuer.value.trim(); const old = id === 'new' ? null : prod(id).cert; data.cert = issuer ? {id: old ? old.id : 'AU-C-' + (70000 + Math.floor(Math.random() * 9999)), issuer, date: old ? old.date : new Date().toISOString().slice(0, 10)} : null;
     if (id === 'new') S.products.push({id: uid('p'), storeId: s.id, tag: 'New', ...data}); else Object.assign(prod(id), data);
     save(); toast(id === 'new' ? 'Product published' : 'Changes saved'); go('#/merchant/products');
   }
